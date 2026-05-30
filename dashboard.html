@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Centro Cirúrgico — Multitone</title>
+  <meta name="description" content="Dashboard gerencial do Centro Cirúrgico com mapa visual de salas em tempo real">
+  
+  <link rel="stylesheet" href="css/gantt.css">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--gantt-bg);
+      font-family: var(--font-display);
+      color: var(--gantt-text);
+    }
+
+    .dashboard-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .dashboard-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: var(--gantt-surface);
+      border-bottom: 1px solid var(--gantt-border);
+      flex-shrink: 0;
+    }
+
+    .dashboard-logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dashboard-logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gantt-accent), #059669);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: white;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(16,185,129,0.25);
+    }
+
+    .dashboard-logo-text {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .dashboard-logo-text span {
+      color: var(--gantt-accent);
+    }
+
+    .dashboard-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dashboard-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gantt-text-muted);
+    }
+
+    .dashboard-clock-big {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--gantt-accent);
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 20px rgba(16,185,129,0.2);
+    }
+
+    .dashboard-ip-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gantt-text-dim);
+      background: rgba(255,255,255,0.04);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--gantt-border);
+      font-family: var(--font-mono);
+    }
+
+    /* Config panel */
+    .dashboard-config {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      gap: 24px;
+      flex: 1;
+    }
+
+    .config-card {
+      background: var(--gantt-surface);
+      border: 1px solid var(--gantt-border);
+      border-radius: 16px;
+      padding: 32px 40px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .config-card h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gantt-text);
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .config-card p {
+      font-size: 13px;
+      color: var(--gantt-text-muted);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .config-input {
+      width: 100%;
+      padding: 14px 18px;
+      background: var(--gantt-surface-2);
+      border: 1px solid var(--gantt-border);
+      border-radius: 10px;
+      color: var(--gantt-text);
+      font-size: 16px;
+      font-family: var(--font-mono);
+      outline: none;
+      margin-bottom: 16px;
+      transition: border-color 0.3s;
+    }
+    .config-input:focus {
+      border-color: var(--gantt-accent);
+      box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
+    }
+
+    .config-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--gantt-accent), #059669);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .config-btn:hover { opacity: 0.9; }
+    .config-btn:active { transform: scale(0.98); }
+
+    /* Gantt area */
+    #dashboard-gantt {
+      flex: 1;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+  <!-- Top Bar -->
+  <div class="dashboard-topbar">
+    <div class="dashboard-logo">
+      <div class="dashboard-logo-icon">CC</div>
+      <div class="dashboard-logo-text">Centro <span>Cirúrgico</span></div>
+    </div>
+    <div class="dashboard-controls">
+      <span class="dashboard-date" id="dash-date"></span>
+      <span class="dashboard-ip-label" id="dash-ip-label" style="display:none;"></span>
+      <div class="connection-status online" id="dash-connection">
+        <span class="dot"></span>
+        <span id="dash-connection-text">Conectando...</span>
+      </div>
+      <span class="dashboard-clock-big" id="dash-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <!-- Config or Gantt -->
+  <div id="dashboard-config" class="dashboard-config">
+    <div class="config-card">
+      <h2>🏥 Dashboard Centro Cirúrgico</h2>
+      <p>Configure o IP da Plataforma Multitone para iniciar o monitoramento em tempo real das salas cirúrgicas.</p>
+      <input type="text" id="dash-ip-input" class="config-input" placeholder="IP da Plataforma (ex: 172.19.5.206)" />
+      <button class="config-btn" onclick="startDashboard()">Iniciar Monitoramento</button>
+    </div>
+  </div>
+
+  <div id="dashboard-gantt" style="display:none;"></div>
+</div>
+
+<script src="js/gantt.js"></script>
+<script>
+  // ======================== DASHBOARD STANDALONE ========================
+
+  // Tenta ler IP da URL (ex: dashboard.html?ip=172.19.5.206)
+  const urlParams = new URLSearchParams(window.location.search);
+  const ipFromUrl = urlParams.get('ip');
+  const savedIp = localStorage.getItem('dashboard_ip') || '';
+
+  // Clock
+  function updateDashClock() {
+    const now = new Date();
+    const clock = document.getElementById('dash-clock');
+    if (clock) {
+      clock.textContent = 
+        String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0') + ':' +
+        String(now.getSeconds()).padStart(2, '0');
+    }
+    const dateEl = document.getElementById('dash-date');
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+  }
+  setInterval(updateDashClock, 1000);
+  updateDashClock();
+
+  function startDashboard(ipOverride) {
+    const ip = ipOverride || document.getElementById('dash-ip-input').value.trim();
+    if (!ip) { alert('Informe o IP da Plataforma!'); return; }
+
+    localStorage.setItem('dashboard_ip', ip);
+
+    // Mostra IP na topbar
+    const ipLabel = document.getElementById('dash-ip-label');
+    if (ipLabel) { ipLabel.textContent = ip; ipLabel.style.display = ''; }
+
+    // Esconde config, mostra gantt
+    document.getElementById('dashboard-config').style.display = 'none';
+    const ganttEl = document.getElementById('dashboard-gantt');
+    ganttEl.style.display = '';
+
+    // Connection status
+    const connEl = document.getElementById('dash-connection');
+    const connText = document.getElementById('dash-connection-text');
+    connEl.className = 'connection-status online';
+    connText.textContent = 'Conectado';
+
+    // Init Gantt
+    GanttModule.init(ganttEl, { standalone: true, ip: ip });
+  }
+
+  // Auto-start if IP available
+  if (ipFromUrl) {
+    document.getElementById('dash-ip-input').value = ipFromUrl;
+    setTimeout(() => startDashboard(ipFromUrl), 500);
+  } else if (savedIp) {
+    document.getElementById('dash-ip-input').value = savedIp;
+    setTimeout(() => startDashboard(savedIp), 500);
+  }
+</script>
+
+</body>
+</html>

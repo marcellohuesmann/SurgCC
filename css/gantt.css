@@ -1,0 +1,634 @@
+/* ============================================================
+   GANTT CHART & DASHBOARD — POCICESP Centro Cirúrgico
+   Inspirado no design HOOBOX Centro Cirúrgico
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ======================== DESIGN TOKENS ======================== */
+:root {
+  --gantt-bg: #0a0e1a;
+  --gantt-surface: #111827;
+  --gantt-surface-2: #1e293b;
+  --gantt-border: rgba(255,255,255,0.06);
+  --gantt-border-hover: rgba(255,255,255,0.12);
+  --gantt-text: #e2e8f0;
+  --gantt-text-muted: #64748b;
+  --gantt-text-dim: #475569;
+  --gantt-accent: #10b981;
+  --gantt-accent-glow: rgba(16,185,129,0.15);
+
+  /* Fases Cirúrgicas */
+  --phase-preparo: #3b82f6;
+  --phase-anestesia: #7c3aed;
+  --phase-cirurgia: #ef4444;
+  --phase-finalizacao: #10b981;
+  --phase-limpeza: #f59e0b;
+  --phase-montagem: #06b6d4;
+
+  --font-display: 'Plus Jakarta Sans', 'Roboto', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+}
+
+/* ======================== MAPA GANTT SCREEN (Dentro do POCICESP) ======================== */
+.gantt-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0;
+  font-family: var(--font-display);
+  overflow: hidden;
+}
+
+.gantt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--gantt-surface);
+  border-bottom: 1px solid var(--gantt-border);
+  flex-shrink: 0;
+}
+
+.gantt-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gantt-header-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gantt-text);
+  letter-spacing: -0.02em;
+}
+
+.gantt-header-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--gantt-accent);
+  background: var(--gantt-accent-glow);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(16,185,129,0.2);
+}
+
+.gantt-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gantt-header-clock {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gantt-accent);
+  background: var(--gantt-accent-glow);
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(16,185,129,0.15);
+}
+
+.gantt-btn-back {
+  background: var(--gantt-surface-2);
+  color: var(--gantt-text-muted);
+  border: 1px solid var(--gantt-border);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.gantt-btn-back:hover {
+  background: var(--gantt-surface);
+  color: var(--gantt-text);
+  border-color: var(--gantt-border-hover);
+}
+
+/* ======================== KPI BAR ======================== */
+.gantt-kpi-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+  background: var(--gantt-surface);
+  border-bottom: 1px solid var(--gantt-border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.gantt-kpi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--gantt-border);
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+.gantt-kpi:hover {
+  background: rgba(255,255,255,0.06);
+  border-color: var(--gantt-border-hover);
+}
+
+.gantt-kpi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.gantt-kpi-dot.pulse {
+  animation: kpiPulse 2s ease-in-out infinite;
+}
+@keyframes kpiPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.3); }
+}
+
+.gantt-kpi-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gantt-text);
+}
+
+.gantt-kpi-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gantt-text-muted);
+}
+
+/* ======================== GANTT BODY ======================== */
+.gantt-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Room sidebar */
+.gantt-rooms {
+  width: 140px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--gantt-border);
+  display: flex;
+  flex-direction: column;
+  background: var(--gantt-surface);
+}
+
+.gantt-rooms-header {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--gantt-text-muted);
+  border-bottom: 1px solid var(--gantt-border);
+  flex-shrink: 0;
+}
+
+.gantt-rooms-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.gantt-room-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--gantt-border);
+  transition: background 0.2s;
+  cursor: default;
+}
+.gantt-room-row:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.gantt-room-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+
+.gantt-room-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gantt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-room-status {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Timeline area */
+.gantt-timeline {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gantt-time-header {
+  height: 36px;
+  display: flex;
+  border-bottom: 1px solid var(--gantt-border);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.gantt-time-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--gantt-text-dim);
+  border-right: 1px solid var(--gantt-border);
+}
+.gantt-time-slot.current {
+  color: var(--gantt-accent);
+  background: var(--gantt-accent-glow);
+}
+
+.gantt-tracks {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.gantt-track {
+  height: 48px;
+  position: relative;
+  border-bottom: 1px solid var(--gantt-border);
+  display: flex;
+}
+
+/* Grid lines behind bars */
+.gantt-track-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  pointer-events: none;
+}
+.gantt-track-gridline {
+  flex: 1;
+  border-right: 1px solid var(--gantt-border);
+}
+
+/* Current time indicator */
+.gantt-now-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gantt-accent);
+  z-index: 10;
+  pointer-events: none;
+  box-shadow: 0 0 8px var(--gantt-accent), 0 0 20px rgba(16,185,129,0.15);
+}
+.gantt-now-line::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gantt-accent);
+  box-shadow: 0 0 8px var(--gantt-accent);
+}
+
+/* Event bars */
+.gantt-bar {
+  position: absolute;
+  top: 6px;
+  height: 36px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  z-index: 5;
+  transition: opacity 0.3s, transform 0.3s;
+  animation: barSlideIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  cursor: default;
+}
+.gantt-bar:hover {
+  z-index: 15;
+  transform: scaleY(1.08);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+
+@keyframes barSlideIn {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.gantt-bar-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  z-index: 2;
+}
+
+.gantt-bar-time {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  color: rgba(255,255,255,0.7);
+  margin-left: auto;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+/* Phase-specific bar styles */
+.gantt-bar.phase-preparo {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+}
+.gantt-bar.phase-anestesia {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  box-shadow: 0 2px 8px rgba(124,58,237,0.3);
+}
+.gantt-bar.phase-cirurgia {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 2px 8px rgba(239,68,68,0.3);
+}
+.gantt-bar.phase-finalizacao {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 2px 8px rgba(16,185,129,0.3);
+}
+.gantt-bar.phase-limpeza {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+}
+.gantt-bar.phase-montagem {
+  background: linear-gradient(135deg, #06b6d4, #0891b2);
+  box-shadow: 0 2px 8px rgba(6,182,212,0.3);
+}
+
+/* Active bar pulse */
+.gantt-bar.active::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.15);
+  animation: barPulse 2s ease-in-out infinite;
+}
+@keyframes barPulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+/* Delay bar */
+.gantt-bar.delayed {
+  border: 2px solid #fbbf24;
+  animation: barSlideIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), delayPulse 1.5s ease-in-out infinite;
+}
+@keyframes delayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(251,191,36,0); }
+}
+
+/* ======================== LEGEND ======================== */
+.gantt-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--gantt-border);
+  background: var(--gantt-surface);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.gantt-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gantt-legend-color {
+  width: 12px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.gantt-legend-text {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gantt-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ======================== TOOLTIP ======================== */
+.gantt-tooltip {
+  position: fixed;
+  z-index: 1000;
+  background: var(--gantt-surface-2);
+  border: 1px solid var(--gantt-border-hover);
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-width: 200px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s, transform 0.2s;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+}
+.gantt-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.gantt-tooltip-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gantt-text);
+  margin-bottom: 4px;
+}
+.gantt-tooltip-detail {
+  font-size: 11px;
+  color: var(--gantt-text-muted);
+  line-height: 1.5;
+}
+.gantt-tooltip-detail strong {
+  color: var(--gantt-text);
+}
+
+/* ======================== DASHBOARD STANDALONE ======================== */
+.dashboard-container {
+  min-height: 100vh;
+  background: var(--gantt-bg);
+  font-family: var(--font-display);
+  color: var(--gantt-text);
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  background: var(--gantt-surface);
+  border-bottom: 1px solid var(--gantt-border);
+}
+
+.dashboard-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--gantt-accent), #059669);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: white;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.2);
+}
+
+.dashboard-logo-text {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.dashboard-logo-text span {
+  color: var(--gantt-accent);
+}
+
+.dashboard-clock {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--gantt-accent);
+  letter-spacing: 0.05em;
+}
+
+.dashboard-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* ======================== CONNECTION STATUS ======================== */
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.connection-status.online {
+  background: rgba(16,185,129,0.1);
+  color: var(--gantt-accent);
+  border: 1px solid rgba(16,185,129,0.2);
+}
+.connection-status.offline {
+  background: rgba(239,68,68,0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239,68,68,0.2);
+}
+.connection-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: kpiPulse 2s ease-in-out infinite;
+}
+
+/* ======================== EMPTY STATE ======================== */
+.gantt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 16px;
+  color: var(--gantt-text-dim);
+  padding: 40px;
+}
+.gantt-empty-icon {
+  font-size: 48px;
+  opacity: 0.3;
+}
+.gantt-empty-text {
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.gantt-empty-sub {
+  font-size: 12px;
+  color: var(--gantt-text-muted);
+  text-align: center;
+  max-width: 300px;
+}
+
+/* ======================== SCROLLBAR ======================== */
+.gantt-rooms-list::-webkit-scrollbar,
+.gantt-tracks::-webkit-scrollbar {
+  width: 4px;
+}
+.gantt-rooms-list::-webkit-scrollbar-track,
+.gantt-tracks::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gantt-rooms-list::-webkit-scrollbar-thumb,
+.gantt-tracks::-webkit-scrollbar-thumb {
+  background: var(--gantt-text-dim);
+  border-radius: 4px;
+}
+
+/* ======================== RESPONSIVE ======================== */
+@media (max-width: 768px) {
+  .gantt-rooms { width: 100px; }
+  .gantt-room-name { font-size: 11px; }
+  .gantt-room-status { display: none; }
+  .gantt-kpi-bar { gap: 6px; padding: 8px 12px; }
+  .gantt-kpi { padding: 6px 10px; }
+  .gantt-kpi-value { font-size: 14px; }
+  .gantt-legend { gap: 10px; }
+}

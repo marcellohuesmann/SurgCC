@@ -1,0 +1,23 @@
+{
+  "name": "POCICESP Multitone",
+  "short_name": "POCICESP",
+  "description": "Aplicativo para controle de eventos em leitos.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#f8faf9",
+  "theme_color": "#f8faf9",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "assets/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
