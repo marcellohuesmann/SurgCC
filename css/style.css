@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* ============================================================
-   POCICESP — Visual Inspirado HOOBOX Centro Cirúrgico
+   SurgCC — Visual Inspirado HOOBOX Centro Cirúrgico
    Tema claro, tipografia premium, cards com bordas suaves
    ============================================================ */
 
@@ -95,7 +95,7 @@
 }
 
 body {
-  background-color: #CBD5E1;
+  background-color: var(--bg-primary);
   color: var(--text-primary);
   width: 100vw;
   height: 100vh;
@@ -106,43 +106,18 @@ body {
 }
 
 /* ============================================================
-   TABLET CONTAINER — Orientação Paisagem (Landscape)
-   Simulação visual de dispositivo 1280×800
+   CONTAINER — Ocupa 100% da tela (sem simulação de tablet)
    ============================================================ */
 .tablet-container {
-  width: 1280px;
-  height: 800px;
+  width: 100vw;
+  height: 100vh;
   background-color: var(--bg-primary);
-  border-radius: 28px;
+  border-radius: 0;
   position: relative;
-  box-shadow: inset 0 0 0 8px #0F172A, 16px 16px 50px rgba(0,0,0,0.25);
+  box-shadow: none;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-
-/* Em fullscreen / PWA tablet real: preenche tudo */
-@media (display-mode: fullscreen),
-       (display-mode: standalone) {
-  body {
-    background-color: var(--bg-primary);
-  }
-  .tablet-container {
-    width: 100vw;
-    height: 100vh;
-    border-radius: 0;
-    box-shadow: none;
-  }
-}
-
-/* No browser: se a janela for menor que o container, escala para caber */
-@media (max-width: 1320px), (max-height: 840px) {
-  .tablet-container {
-    width: calc(100vw - 40px);
-    height: calc(100vh - 40px);
-    max-width: 1280px;
-    max-height: 800px;
-  }
 }
 
 /* ======================== SCREENS ======================== */
@@ -230,6 +205,17 @@ h2 {
   width: 100%;
   max-width: 500px;
   padding-bottom: 20px;
+}
+
+.param-container.wide-container {
+  max-width: 1200px !important;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+.param-container.wide-container > button,
+.param-container.wide-container > .btn {
+  grid-column: 1 / -1;
 }
 
 .param-section {
@@ -914,6 +900,14 @@ input[type=checkbox] {
   gap: 10px;
 }
 
+/* Layout em lista: botões como linhas horizontais minimalistas */
+.surgery-btn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
 .surgery-btn {
   display: flex;
   flex-direction: column;
@@ -937,15 +931,31 @@ input[type=checkbox] {
   transform: none;
 }
 
+/* --- Botão em modo LISTA (linha minimalista) --- */
+.surgery-btn-list .surgery-btn {
+  flex-direction: row;
+  min-height: 76px;
+  gap: 14px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border-width: 1px;
+  position: relative;
+}
+.surgery-btn-list .surgery-btn:active {
+  transform: scale(0.98);
+}
+
 .surgery-btn-icon {
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 24px;
   flex-shrink: 0;
+  background: #F8FAFC;
+  border: none;
 }
 
 .surgery-btn-label {
@@ -957,6 +967,54 @@ input[type=checkbox] {
   letter-spacing: -0.01em;
 }
 
+.surgery-btn-list .surgery-btn-label {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+
+/* Imagem do botão (modo lista) */
+.surgery-btn-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: none;
+  transition: all 0.25s;
+  background: #F8FAFC;
+}
+
+/* Imagem no grid (card vertical): maior e centralizada */
+.surgery-btn-grid .surgery-btn {
+  min-height: 140px;
+  padding: 16px 12px;
+}
+.surgery-btn-grid .surgery-btn-img,
+.surgery-btn-grid .surgery-btn-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  font-size: 32px;
+}
+
+/* Badge de ordem livre */
+.surgery-btn-free-badge {
+  font-size: 9px;
+  color: var(--text-muted);
+  background: #F1F5F9;
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.surgery-btn-grid .surgery-btn-free-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+
 /* Button pressed state in surgery */
 .surgery-btn.step-done {
   border-color: var(--accent-border);
@@ -966,6 +1024,9 @@ input[type=checkbox] {
   background: var(--accent) !important;
   color: white !important;
   border-color: var(--accent) !important;
+}
+.surgery-btn.step-done .surgery-btn-img {
+  box-shadow: 0 0 0 2px rgba(16,185,129,0.25);
 }
 .surgery-btn.step-done .surgery-btn-label {
   color: #059669;
@@ -1179,6 +1240,17 @@ input[type=checkbox] {
   flex-shrink: 0;
 }
 
+/* Thumbnail de imagem no icon picker */
+.icon-picker-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+  background: #F8FAFC;
+}
+
 .icon-picker-label {
   font-size: 13px;
   font-weight: 600;
@@ -1187,32 +1259,35 @@ input[type=checkbox] {
 
 .icon-picker-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 360px;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
-  padding: 12px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.16);
+  padding: 16px;
   z-index: 100;
-  max-height: 280px;
+  max-height: 420px;
   overflow-y: auto;
-  animation: iconPickerIn 0.15s ease-out;
+  animation: iconPickerIn 0.18s ease-out;
 }
 
 @keyframes iconPickerIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 .icon-picker-group-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  margin: 8px 0 4px 2px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  margin: 12px 0 6px 2px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 4px;
 }
 .icon-picker-group-label:first-child {
   margin-top: 0;
@@ -1220,9 +1295,9 @@ input[type=checkbox] {
 
 .icon-picker-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-bottom: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .icon-picker-item {
@@ -1231,23 +1306,30 @@ input[type=checkbox] {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 42px;
   border: 2px solid transparent;
-  border-radius: 10px;
-  background: #F8FAFC;
+  border-radius: 16px;
+  background: #F1F5F9;
   cursor: pointer;
-  transition: all 0.15s;
-  padding: 0;
+  transition: all 0.15s ease;
+  padding: 6px;
+  overflow: hidden;
+}
+.icon-picker-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
 }
 .icon-picker-item:hover {
   background: var(--accent-light);
   border-color: var(--accent-border);
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 .icon-picker-item.selected {
   background: var(--accent-light);
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(16,185,129,0.2);
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.3);
 }
 
 /* ======================== BOTÃO BLOQUEADO (SEQUÊNCIA) ======================== */
@@ -1264,6 +1346,12 @@ input[type=checkbox] {
   right: 6px;
   font-size: 12px;
   opacity: 0.8;
+}
+.surgery-btn-list .surgery-btn.step-locked::after {
+  position: static;
+  margin-left: auto;
+  font-size: 14px;
+  opacity: 0.6;
 }
 
 /* Toggle "Ordem Livre" no editor */
@@ -1559,5 +1647,103 @@ input[type=checkbox] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ============================================================
+   BOTÃO OPERACIONAL COM IMAGEM INTEGRADA (SEM QUADRADINHO / CORTES)
+   ============================================================ */
+.surgery-btn:has(.surgery-btn-img) {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: #ffffff;
+  border-width: 2px;
+}
+
+.surgery-btn:has(.surgery-btn-img) .surgery-btn-img {
+  position: absolute;
+  top: 10px; /* Respiro no topo */
+  left: 10px;
+  right: 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 50px); /* Libera a parte inferior para o rodapé */
+  object-fit: contain; /* Não corta a imagem e mantém a proporção original */
+  z-index: 1;
+  transition: transform 0.2s ease, filter 0.2s ease;
+  background: transparent;
+  mix-blend-mode: multiply; /* Mescla o fundo branco da imagem com o fundo do botão */
+}
+
+/* Efeito hover premium de escala */
+.surgery-btn:has(.surgery-btn-img):hover .surgery-btn-img {
+  transform: scale(1.05);
+}
+
+.surgery-btn:has(.surgery-btn-img) .surgery-btn-label {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  text-align: center;
+  padding: 8px 4px;
+  background: #ffffff; /* Fundo sólido para ocultar a imagem por trás */
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  margin: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Botão com imagem no modo lista (se compatível) */
+.surgery-btn-list .surgery-btn:has(.surgery-btn-img) {
+  justify-content: flex-start;
+  flex-direction: row;
+  align-items: center;
+  padding: 12px 20px;
+}
+.surgery-btn-list .surgery-btn:has(.surgery-btn-img) .surgery-btn-img {
+  position: static;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: contain;
+  margin-right: 14px;
+}
+.surgery-btn-list .surgery-btn:has(.surgery-btn-img) .surgery-btn-label {
+  background: transparent;
+  border-top: none;
+  text-align: left;
+  padding: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: inherit;
+}
+
+/* Quando o botão estiver ativo (step-done) */
+.surgery-btn.step-done:has(.surgery-btn-img) {
+  border-color: var(--accent) !important;
+  background: #f0fdf4 !important; /* Verde claro preenchendo todo o fundo do botão */
+}
+
+.surgery-btn.step-done:has(.surgery-btn-img) .surgery-btn-label {
+  background: #f0fdf4 !important; /* Mesma cor verde claro de fundo */
+  color: #059669 !important;
+  font-weight: 800 !important;
+  border-top-color: var(--accent-border) !important;
+}
+
+/* Badge de ordem livre por cima da imagem */
+.surgery-btn:has(.surgery-btn-img) .surgery-btn-free-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  margin: 0;
 }
 

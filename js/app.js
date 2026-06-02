@@ -4,7 +4,7 @@ const APP_VERSION = '1.1.0';
 const DB = {
   get: (key, def = "") => localStorage.getItem(key) || def,
   set: (key, val) => localStorage.setItem(key, val),
-  getBoolean: (key, def = true) => {
+  getBoolean: (key, def = false) => {
     const val = localStorage.getItem(key);
     if (val === null) return def;
     return val === "true";
@@ -69,6 +69,8 @@ function getEventsConfig() {
 
 function saveEventsConfig(configObj) {
   DB.set('AppEventsConfig', JSON.stringify(configObj));
+  // Sincroniza com MySQL
+  if (typeof DBSync !== 'undefined') DBSync.debouncedSave();
 }
 
 // --- SISTEMA DE CATEGORIAS DINÂMICAS ---
@@ -95,6 +97,8 @@ function getCategoriesConfig() {
 
 function saveCategoriesConfig(config) {
   DB.set('CategoriesConfig', JSON.stringify(config));
+  // Sincroniza com MySQL
+  if (typeof DBSync !== 'undefined') DBSync.debouncedSave();
 }
 
 function getCatByKey(key) {
@@ -105,6 +109,16 @@ function generateCatKey() {
   catKeyCounter++;
   DB.set('CatKeyCounter', String(catKeyCounter));
   return 'cat_' + catKeyCounter;
+}
+
+// Retorna a chave única do estado do botão para o localStorage, resolvendo IDs duplicados ou 0 nas categorias adicionais
+function getBtnStateKey(catKey, btn) {
+  if (!btn) return 'BtnState_unknown';
+  if (btn.id && btn.id !== 0 && btn.id !== '0') {
+    return 'BtnState_' + btn.id;
+  }
+  const suffix = btn.label ? btn.label.replace(/\s+/g, '_') : '0';
+  return 'BtnState_' + catKey + '_' + suffix;
 }
 
 // Limpa TODOS os estados de botão (BtnState_*) e timestamps (Timeline_*) do localStorage
@@ -128,54 +142,123 @@ const SurgeryTimeline = (function() {
   let _demoSchedule = null;
   let _container = null;
 
-  // Ícones SVG inline para os botões de cirurgia
-  const STEP_ICONS = {
-    // Cirurgia
-    'Sala Pronta':           { icon: '🏥', bg: '#EFF6FF', border: '#93C5FD' },
-    'Equipe em sala':        { icon: '👥', bg: '#F0FDF4', border: '#86EFAC' },
-    'Entrada Anestesista':   { icon: '💉', bg: '#FAF5FF', border: '#C4B5FD' },
-    'Início Anestesia':      { icon: '😴', bg: '#FAF5FF', border: '#C4B5FD' },
-    'Liber.Posic.':          { icon: '✋', bg: '#F1F5F9', border: '#CBD5E1' },
-    'Início Cirurgia':       { icon: '🔪', bg: '#FEF2F2', border: '#FCA5A5' },
-    'Entrada Assist.':       { icon: '🩺', bg: '#FFF7ED', border: '#FDBA74' },
-    'Saída Assist.':         { icon: '🚪', bg: '#FFF7ED', border: '#FDBA74' },
-    'Fim Cirurgia':          { icon: '✅', bg: '#F0FDF4', border: '#86EFAC' },
-    'Fim Anestesia':         { icon: '⏹️', bg: '#FAF5FF', border: '#C4B5FD' },
-    'Saída de Sala':         { icon: '🚶', bg: '#F0FDF4', border: '#86EFAC' },
-    // Montagem
-    'Início Montagem':       { icon: '🔧', bg: '#EFF6FF', border: '#93C5FD' },
-    'Pronta Livre':          { icon: '✅', bg: '#F0FDF4', border: '#86EFAC' },
-    'Limpar Salas':          { icon: '🧹', bg: '#FFFBEB', border: '#FCD34D' },
-    // Limpeza
-    'Início Enf Limpeza':    { icon: '🧤', bg: '#ECFEFF', border: '#67E8F9' },
-    'Fim Enf Limpeza':       { icon: '✔️', bg: '#F0FDF4', border: '#86EFAC' },
-    'Início de Limpeza ONET': { icon: '🧹', bg: '#FFFBEB', border: '#FCD34D' },
-    'Início Limpeza ONET':   { icon: '🧹', bg: '#FFFBEB', border: '#FCD34D' },
-    'Fim Limpeza Onet':      { icon: '✅', bg: '#F0FDF4', border: '#86EFAC' },
-    'Fim Limpeza ONET':      { icon: '✅', bg: '#F0FDF4', border: '#86EFAC' },
-    // Emergência
-    'Código':               { icon: '🚨', bg: '#FEF2F2', border: '#FCA5A5' },
-    'Intercorrência':       { icon: '⚠️', bg: '#FFFBEB', border: '#FCD34D' },
-    // Áreas
-    'Eng Clín.':            { icon: '🔧', bg: '#EFF6FF', border: '#93C5FD' },
-    'Eng Hosp.':             { icon: '🏗️', bg: '#FFF7ED', border: '#FDBA74' },
-    'Intensificador':        { icon: '📡', bg: '#FAF5FF', border: '#C4B5FD' },
-    'OPME':                  { icon: '📦', bg: '#F1F5F9', border: '#CBD5E1' },
-    'Patologista':           { icon: '🔬', bg: '#FAF5FF', border: '#C4B5FD' },
-    'Radiologista':          { icon: '☢️', bg: '#FFFBEB', border: '#FCD34D' },
-    'TI':                    { icon: '💻', bg: '#EFF6FF', border: '#93C5FD' },
-    'Vídeo':                 { icon: '📹', bg: '#FEF2F2', border: '#FCA5A5' },
-    // Call
-    'Call CE':               { icon: '📞', bg: '#F0FDF4', border: '#86EFAC' },
-    'Call Posto':            { icon: '📱', bg: '#EFF6FF', border: '#93C5FD' },
+  // Mapeamento de labels para imagens da pasta img/
+  const STEP_IMAGES = {
+    'Sala Pronta':           'img/Sala_de_Cirurgia.jpeg',
+    'Equipe em sala':        'img/Medico_entra_na_sala.jpg',
+    'Entrada Anestesista':   'img/anestesista_entra_na_sala.jpg',
+    'Início Anestesia':      'img/Inicio_anestesia.jpeg',
+    'Liber.Posic.':          'img/icon_hands.png',
+    'Início Cirurgia':       'img/icon_medical.png',
+    'Entrada Assist.':       'img/icon_nurse.png',
+    'Saída Assist.':         'img/icon_walking.png',
+    'Fim Cirurgia':          'img/icon_checklist.png',
+    'Fim Anestesia':         'img/Inicio_anestesia.jpeg',
+    'Saída de Sala':         'img/Saida_Paciente.jpeg',
+    'Início Montagem':       'img/icon_tools.png',
+    'Pronta Livre':          'img/icon_checklist.png',
+    'Limpar Salas':          'img/icon_cleaning.png',
+    'Início Enf Limpeza':    'img/icon_soap.png',
+    'Fim Enf Limpeza':       'img/icon_checklist.png',
+    'Início de Limpeza ONET': 'img/icon_cleaning.png',
+    'Início Limpeza ONET':   'img/icon_cleaning.png',
+    'Fim Limpeza Onet':      'img/icon_checklist.png',
+    'Fim Limpeza ONET':      'img/icon_checklist.png',
+    'Código':               'img/icon_alert.png',
+    'Intercorrência':       'img/icon_fire.png',
+    'Eng Clín.':            'img/icon_maintenance.png',
+    'Eng Hosp.':             'img/icon_maintenance.png',
+    'Intensificador':        'img/icon_eye.png',
+    'OPME':                  'img/icon_bandage.png',
+    'Patologista':           'img/icon_vial.png',
+    'Radiologista':          'img/icon_eye.png',
+    'TI':                    'img/icon_maintenance.png',
+    'Vídeo':                 'img/icon_eye.png',
+    'Call CE':               'img/icon_bell.png',
+    'Call Posto':            'img/icon_chat.png',
+    'Paciente':              'img/Paciente_entra_na_sala.jpg',
+    'Centro Cirúrgico':      'img/icon_operating_room.png',
+    'Anestesista':           'img/icon_anesthesiologist.png',
+    'Anestesista (Linha)':   'img/icon_anesthesiologist_line.png',
+    'Chegada do Médico':     'img/icon_doctor_arrival.png',
+    'Médico (Linha)':        'img/icon_doctor_arrival_line.png',
   };
 
-  // Default icon for unknown buttons
-  const DEFAULT_ICON = { icon: '📋', bg: '#F8FAFC', border: '#E2E8F0' };
+  const DEFAULT_IMAGE = 'img/icon_medical.png';
 
-  function getStepIcon(label) {
-    return STEP_ICONS[label] || DEFAULT_ICON;
+  // Todas as imagens disponíveis na pasta img/ para o icon picker
+  const AVAILABLE_IMAGES = [
+    { file: 'img/icon_operating_room.png', label: 'Centro Cirúrgico' },
+    { file: 'img/icon_doctor_arrival.png', label: 'Chegada do Médico' },
+    { file: 'img/icon_doctor_arrival_line.png', label: 'Médico (Linhas)' },
+    { file: 'img/icon_anesthesiologist.png', label: 'Anestesista (Ícone)' },
+    { file: 'img/icon_anesthesiologist_line.png', label: 'Anestesista (Linhas)' },
+    { file: 'img/Paciente_entra_na_sala.jpg', label: 'Paciente' },
+    { file: 'img/anestesista_entra_na_sala.jpg', label: 'Anestesista' },
+    { file: 'img/Inicio_anestesia.jpeg', label: 'Anestesia' },
+    { file: 'img/Medico_entra_na_sala.jpg', label: 'Médico' },
+    { file: 'img/Sala_de_Cirurgia.jpeg', label: 'Sala Cirurgia' },
+    { file: 'img/Saida_Paciente.jpeg', label: 'Saída Paciente' },
+    { file: 'img/paciente_entra_na_sala.jpeg', label: 'Paciente (2)' },
+    { file: 'img/icon_alert.png', label: 'Alerta' },
+    { file: 'img/icon_baby.png', label: 'Bebê' },
+    { file: 'img/icon_bandage.png', label: 'Bandagem' },
+    { file: 'img/icon_bed.png', label: 'Leito' },
+    { file: 'img/icon_bell.png', label: 'Sino' },
+    { file: 'img/icon_blood.png', label: 'Sangue' },
+    { file: 'img/icon_chat.png', label: 'Chat' },
+    { file: 'img/icon_checklist.png', label: 'Checklist' },
+    { file: 'img/icon_cleaning.png', label: 'Limpeza' },
+    { file: 'img/icon_copa.png', label: 'Copa' },
+    { file: 'img/icon_eye.png', label: 'Olho' },
+    { file: 'img/icon_fire.png', label: 'Fogo' },
+    { file: 'img/icon_hands.png', label: 'Mãos' },
+    { file: 'img/icon_heart.png', label: 'Coração' },
+    { file: 'img/icon_laundry.png', label: 'Lavanderia' },
+    { file: 'img/icon_maintenance.png', label: 'Manutenção' },
+    { file: 'img/icon_medical.png', label: 'Médico' },
+    { file: 'img/icon_nurse.png', label: 'Enfermeira' },
+    { file: 'img/icon_pain.png', label: 'Dor' },
+    { file: 'img/icon_shield.png', label: 'Escudo' },
+    { file: 'img/icon_shower.png', label: 'Chuveiro' },
+    { file: 'img/icon_soap.png', label: 'Sabão' },
+    { file: 'img/icon_tools.png', label: 'Ferramentas' },
+    { file: 'img/icon_vial.png', label: 'Frasco' },
+    { file: 'img/icon_walking.png', label: 'Caminhando' },
+    { file: 'img/icon_wheelchair.png', label: 'Cadeira rodas' },
+    { file: 'img/logo.png', label: 'Logo' },
+  ];
+
+  // Verifica se o ícone é um caminho de imagem (retrocompat com emojis)
+  function isImageIcon(icon) {
+    return icon && (icon.includes('/') || /\.(jpg|jpeg|png|gif|svg|webp)$/i.test(icon));
   }
+
+  function getButtonIconHTML(icon, label) {
+    if (icon) {
+      if (isImageIcon(icon)) {
+        return `<img class="surgery-btn-img" src="${icon}" alt="${label}" onerror="this.src='img/logo.png'">`;
+      } else {
+        return `<div class="surgery-btn-icon">${icon}</div>`;
+      }
+    }
+    const resolvedImg = STEP_IMAGES[label];
+    if (resolvedImg) {
+      return `<img class="surgery-btn-img" src="${resolvedImg}" alt="${label}" onerror="this.src='img/logo.png'">`;
+    }
+    return `<div class="surgery-btn-icon">📋</div>`;
+  }
+
+  function getStepImage(explicitIcon, label) {
+    if (explicitIcon && isImageIcon(explicitIcon)) return explicitIcon;
+    return STEP_IMAGES[label] || DEFAULT_IMAGE;
+  }
+
+  // Compat: mantém getStepIcon para referências externas
+  function getStepIcon(label) {
+    return { icon: STEP_IMAGES[label] || DEFAULT_IMAGE, bg: '#F8FAFC', border: '#E2E8F0' };
+  }
+
 
   // Timeline timestamp storage
   function getTimelineKey(eventId) {
@@ -312,7 +395,7 @@ const SurgeryTimeline = (function() {
     if (btn.clearAll) return false;
 
     // Verifica se todos os freeOrder já foram acionados
-    const allFreeOrderDone = buttons.filter(b => b.freeOrder).every(b => DB.getBoolean('BtnState_' + b.id, false));
+    const allFreeOrderDone = buttons.filter(b => b.freeOrder).every(b => DB.getBoolean(getBtnStateKey('cirurgia', b), false));
     if (!allFreeOrderDone) return true;
 
     // Encontra os botões sequenciais (não freeOrder, não clearAll)
@@ -322,7 +405,7 @@ const SurgeryTimeline = (function() {
 
     // Verifica se o anterior sequencial está feito
     const prevSeqBtn = sequentialButtons[mySeqIndex - 1];
-    return !DB.getBoolean('BtnState_' + prevSeqBtn.id, false);
+    return !DB.getBoolean(getBtnStateKey('cirurgia', prevSeqBtn), false);
   }
 
   // ---- CASCATA: encontra botões sequenciais posteriores ativos ----
@@ -332,12 +415,12 @@ const SurgeryTimeline = (function() {
     if (mySeqIndex < 0) return [];
 
     // Retorna apenas os posteriores que estão ativados
-    return sequentialButtons.slice(mySeqIndex + 1).filter(b => DB.getBoolean('BtnState_' + b.id, false));
+    return sequentialButtons.slice(mySeqIndex + 1).filter(b => DB.getBoolean(getBtnStateKey('cirurgia', b), false));
   }
 
   // Handle button press
   async function handleStepPress(btn, btnEl, buttons, catKey) {
-    const isPressed = DB.getBoolean('BtnState_' + btn.id, false);
+    const isPressed = DB.getBoolean(getBtnStateKey(catKey, btn), false);
     const newState = !isPressed;
 
     // Se está desativando um botão, verifica cascata
@@ -345,7 +428,7 @@ const SurgeryTimeline = (function() {
       let cascadeBtns;
       if (btn.freeOrder) {
         // Desativar freeOrder quebra o pré-requisito: TODOS os sequenciais ativos devem ser desativados
-        cascadeBtns = buttons.filter(b => !b.freeOrder && !b.clearAll && DB.getBoolean('BtnState_' + b.id, false));
+        cascadeBtns = buttons.filter(b => !b.freeOrder && !b.clearAll && DB.getBoolean(getBtnStateKey(catKey, b), false));
       } else {
         // Desativar sequencial: cascata dos posteriores
         cascadeBtns = getCascadeButtons(btn, buttons);
@@ -360,7 +443,7 @@ const SurgeryTimeline = (function() {
           if (offPayload.primaryCmd && offPayload.primaryCmd !== 'NONE') {
             await fireAPI(offPayload.primaryCmd, cb.id);
           }
-          DB.setBoolean('BtnState_' + cb.id, false);
+          DB.setBoolean(getBtnStateKey(catKey, cb), false);
           clearStepTimestamp(cb.id);
         }
       }
@@ -397,7 +480,7 @@ const SurgeryTimeline = (function() {
         }
       }
 
-      DB.setBoolean('BtnState_' + btn.id, newState);
+      DB.setBoolean(getBtnStateKey(catKey, btn), newState);
       if (newState) {
         setStepTimestamp(btn.id);
       } else {
@@ -467,26 +550,20 @@ const SurgeryTimeline = (function() {
     // Render buttons
     const btnContainer = document.getElementById('surgery-btn-container');
     buttons.forEach((btn, index) => {
-      // Usa ícone salvo explicitamente, ou faz fallback pelo label
-      const iconData = getStepIcon(btn.label);
-      const resolvedIcon = btn.icon || iconData.icon;
-      const isDone = DB.getBoolean('BtnState_' + btn.id, false);
+      const isDone = DB.getBoolean(getBtnStateKey('cirurgia', btn), false);
       const locked = isButtonLocked(btn, index, buttons);
 
       const btnEl = document.createElement('button');
       btnEl.className = 'surgery-btn' + (isDone ? ' step-done' : '') + (locked ? ' step-locked' : '');
+      if (btn.extraStyle) btnEl.style.cssText = btn.extraStyle;
 
-      // Indicador visual de ordem livre
-      const freeOrderBadge = btn.freeOrder ? '<span style="position:absolute;top:4px;left:4px;font-size:9px;opacity:0.5;">🔓</span>' : '';
+      const freeOrderBadge = btn.freeOrder ? '<span class="surgery-btn-free-badge">🔓 livre</span>' : '';
 
       btnEl.innerHTML = `
-        ${freeOrderBadge}
-        <div class="surgery-btn-icon" style="background:${iconData.bg}; border:2px solid ${iconData.border};">
-          ${resolvedIcon}
-        </div>
+        ${getButtonIconHTML(btn.icon, btn.label)}
         <span class="surgery-btn-label">${btn.label}</span>
+        ${freeOrderBadge}
       `;
-      btnEl.style.position = 'relative';
 
       // clearAll button handling
       if (btn.clearAll) {
@@ -647,7 +724,7 @@ const SurgeryTimeline = (function() {
       let expectedCompleted = 0;
       schedule.forEach(s => { if (now >= s.scheduledTime) expectedCompleted++; });
       let actualCompleted = 0;
-      schedule.forEach(s => { if (DB.getBoolean('BtnState_' + s.id, false)) actualCompleted++; });
+      schedule.forEach(s => { if (DB.getBoolean(getBtnStateKey('cirurgia', s), false)) actualCompleted++; });
 
       const delay = expectedCompleted - actualCompleted;
       let delayClass = 'on-time';
@@ -682,7 +759,7 @@ const SurgeryTimeline = (function() {
 
       // Atualizar marcadores
       schedule.forEach(step => {
-        const isDone = DB.getBoolean('BtnState_' + step.id, false);
+        const isDone = DB.getBoolean(getBtnStateKey('cirurgia', step), false);
         const isOverdue = now >= step.scheduledTime && !isDone;
 
         const dot = document.querySelector('.schedule-marker-dot[data-step-id="' + step.id + '"]');
@@ -911,7 +988,7 @@ const SurgeryTimeline = (function() {
         const pageHost = window.location.hostname;
         const host = (pageHost && pageHost !== ip && (pageHost === 'localhost' || pageHost === '127.0.0.1')) ? pageHost : ip;
 
-        const url = `http://${host}/POCICESP/status.jsp?bedId=${bedId}`;
+        const url = `http://${host}/SurgCC/status.jsp?bedId=${bedId}`;
         const resp = await fetch(url, { method: 'GET' });
         if (!resp.ok) return;
 
@@ -976,7 +1053,7 @@ const SurgeryTimeline = (function() {
     // limpa a persistência do schedule para que a barra reinicialize ao retornar.
     const conf = getEventsConfig();
     const surgBtns = conf['cirurgia'] || [];
-    const anyActive = surgBtns.some(b => !b.clearAll && DB.getBoolean('BtnState_' + b.id, false));
+    const anyActive = surgBtns.some(b => !b.clearAll && DB.getBoolean(getBtnStateKey('cirurgia', b), false));
     if (!anyActive) {
       const bedId = DB.get('id_Leito', '0');
       localStorage.removeItem('DemoScheduleStartTime_' + bedId);
@@ -986,7 +1063,7 @@ const SurgeryTimeline = (function() {
     _container = null;
   }
 
-  return { render, destroy, getStepIcon, isButtonLocked, getCascadeButtons };
+  return { render, destroy, getStepIcon, getStepImage, isImageIcon, isButtonLocked, getCascadeButtons, AVAILABLE_IMAGES, getButtonIconHTML };
 })();
 
 // ============================================================
@@ -1018,40 +1095,36 @@ function renderCategoryScreen(container, catKey, catName) {
   // Lógica de sequência (mesma do SurgeryTimeline)
   function isCatButtonLocked(btn) {
     if (btn.freeOrder || btn.clearAll) return false;
-    const allFreeOrderDone = buttons.filter(b => b.freeOrder).every(b => DB.getBoolean('BtnState_' + b.id, false));
+    const allFreeOrderDone = buttons.filter(b => b.freeOrder).every(b => DB.getBoolean(getBtnStateKey(catKey, b), false));
     if (!allFreeOrderDone) return true;
     const seqBtns = buttons.filter(b => !b.freeOrder && !b.clearAll);
     const myIdx = seqBtns.indexOf(btn);
     if (myIdx <= 0) return false;
-    return !DB.getBoolean('BtnState_' + seqBtns[myIdx - 1].id, false);
+    return !DB.getBoolean(getBtnStateKey(catKey, seqBtns[myIdx - 1]), false);
   }
 
   function getCatCascadeButtons(btn) {
     const seqBtns = buttons.filter(b => !b.freeOrder && !b.clearAll);
     const myIdx = seqBtns.indexOf(btn);
     if (myIdx < 0) return [];
-    return seqBtns.slice(myIdx + 1).filter(b => DB.getBoolean('BtnState_' + b.id, false));
+    return seqBtns.slice(myIdx + 1).filter(b => DB.getBoolean(getBtnStateKey(catKey, b), false));
   }
 
   buttons.forEach(btn => {
-    const iconData = SurgeryTimeline.getStepIcon(btn.label);
-    const resolvedIcon = btn.icon || iconData.icon;
-    const isDone = DB.getBoolean('BtnState_' + btn.id, false);
+    const isDone = DB.getBoolean(getBtnStateKey(catKey, btn), false);
     const locked = isCatButtonLocked(btn);
 
     const btnEl = document.createElement('button');
     btnEl.className = 'surgery-btn' + (isDone && !btn.clearAll ? ' step-done' : '') + (locked ? ' step-locked' : '');
+    if (btn.extraStyle) btnEl.style.cssText = btn.extraStyle;
 
-    const freeOrderBadge = btn.freeOrder ? '<span style="position:absolute;top:4px;left:4px;font-size:9px;opacity:0.5;">🔓</span>' : '';
+    const freeOrderBadge = btn.freeOrder ? '<span class="surgery-btn-free-badge">🔓 livre</span>' : '';
 
     btnEl.innerHTML = `
-      ${freeOrderBadge}
-      <div class="surgery-btn-icon" style="background:${iconData.bg}; border:2px solid ${iconData.border};">
-        ${resolvedIcon}
-      </div>
+      ${SurgeryTimeline.getButtonIconHTML(btn.icon, btn.label)}
       <span class="surgery-btn-label">${btn.label}</span>
+      ${freeOrderBadge}
     `;
-    btnEl.style.position = 'relative';
 
     if (btn.clearAll) {
       btnEl.onclick = async function() {
@@ -1066,7 +1139,7 @@ function renderCategoryScreen(container, catKey, catName) {
       };
     } else if (!locked) {
       btnEl.onclick = async function() {
-        const currentlyPressed = DB.getBoolean('BtnState_' + btn.id, false);
+        const currentlyPressed = DB.getBoolean(getBtnStateKey(catKey, btn), false);
         const newState = !currentlyPressed;
 
         // Cascata ao desativar (freeOrder ou sequencial)
@@ -1074,7 +1147,7 @@ function renderCategoryScreen(container, catKey, catName) {
           let cascadeBtns;
           if (btn.freeOrder) {
             // Desativar freeOrder quebra pré-requisito: todos sequenciais ativos devem cair
-            cascadeBtns = buttons.filter(b => !b.freeOrder && !b.clearAll && DB.getBoolean('BtnState_' + b.id, false));
+            cascadeBtns = buttons.filter(b => !b.freeOrder && !b.clearAll && DB.getBoolean(getBtnStateKey(catKey, b), false));
           } else {
             cascadeBtns = getCatCascadeButtons(btn);
           }
@@ -1086,7 +1159,7 @@ function renderCategoryScreen(container, catKey, catName) {
               if (offPayload.primaryCmd && offPayload.primaryCmd !== 'NONE') {
                 await fireAPI(offPayload.primaryCmd, cb.id);
               }
-              DB.setBoolean('BtnState_' + cb.id, false);
+              DB.setBoolean(getBtnStateKey(catKey, cb), false);
             }
           }
         }
@@ -1108,7 +1181,7 @@ function renderCategoryScreen(container, catKey, catName) {
         this.disabled = false;
 
         if (success) {
-          DB.setBoolean('BtnState_' + btn.id, newState);
+          DB.setBoolean(getBtnStateKey(catKey, btn), newState);
           // Re-render para atualizar bloqueios
           renderCategoryScreen(container, catKey, catName);
         }
@@ -1119,128 +1192,8 @@ function renderCategoryScreen(container, catKey, catName) {
   });
 }
 
-// Renderiza a Tela Dinamicamente com Lógica de Botão Alternado (Toggle)
-function renderScreenButtons(screenKey, containerOverride) {
-  const container = containerOverride || document.getElementById('grid-content-' + screenKey);
-  if (!container) return;
-
-  const conf = getEventsConfig();
-  const buttons = conf[screenKey] || [];
-
-  container.innerHTML = '';
-  buttons.forEach(btn => {
-    const b = document.createElement('button');
-    b.className = 'btn ' + btn.color;
-    b.dataset.eventid = btn.id;
-
-    if (btn.extraStyle) b.style.cssText = btn.extraStyle;
-
-    b.textContent = btn.label;
-
-    // Botões clearAll NÃO recuperam estado persistido (resetam ao revisitar a página)
-    if (!btn.clearAll) {
-      const isPressed = DB.getBoolean('BtnState_' + btn.id, false);
-      if (isPressed) {
-        b.classList.add('btn-pressed');
-      }
-    }
-
-    // === Botão com clearAll: comportamento especial ===
-    if (btn.clearAll) {
-      b.onclick = async function () {
-        this.disabled = true;
-        const success = await fireAPI('ENABLE', btn.id);
-        this.disabled = false;
-        if (success) {
-          this.classList.add('btn-pressed');
-          clearAllButtonStates();
-        }
-      };
-    } else {
-      b.onclick = async function () {
-        const currentlyPressed = DB.getBoolean('BtnState_' + btn.id, false);
-        const newState = !currentlyPressed;
-
-        // Migração de estado do legado para os novos objetos apiOn e apiOff
-        const actionOn = btn.apiOn || { primaryCmd: btn.primaryCmd || 'ENABLE', extraApis: btn.extraApis || [] };
-        const actionOff = btn.apiOff || { primaryCmd: 'DISABLE', extraApis: [] };
-
-        const payload = newState ? actionOn : actionOff;
-
-        // Desabilita botão durante a requisição
-        this.disabled = true;
-
-        let success = true;
-        if (payload.primaryCmd && payload.primaryCmd !== 'NONE') {
-          success = await fireAPI(payload.primaryCmd, btn.id);
-          if (success && payload.extraApis && payload.extraApis.length > 0) {
-            for (const extra of payload.extraApis) {
-              await fireAPI(extra.cmd, extra.eventId);
-            }
-          }
-        }
-
-        this.disabled = false;
-
-        // Se a API confirmou sucesso ou se era NONE, mudamos o estado local
-        if (success) {
-          DB.setBoolean('BtnState_' + btn.id, newState);
-          if (newState) {
-            this.classList.add('btn-pressed');
-          } else {
-            this.classList.remove('btn-pressed');
-          }
-        }
-      };
-    }
-
-    container.appendChild(b);
-  });
-
-  // Sincronização com servidor desabilitada até API STATUS estar disponível
-  // syncBedStatus(container, buttons);
-}
-
-// --- VERIFICAÇÃO DE ESTADO REAL NO SERVIDOR ---
-async function syncBedStatus(container, buttons) {
-  const ip = DB.get('ip_Plataforma');
-  const bedId = DB.get('id_Leito');
-
-  if (!ip || !bedId) return;
-
-  // Lógica de Sincronização Server-Side:
-  try {
-    // PROMPT USUÁRIO: A URL abaixo é o padrão action=STATUS.
-    // Modifique aqui se a plataforma Multitone consumir outro schema de consulta de botões ativos!
-    const url = `http://${ip}/multitone/api?src=CC&action=STATUS&bedId=${bedId}`;
-    const response = await fetch(url, { method: 'GET' });
-
-    // Se a plataforma responder um JSON: 
-    // Ex: { "activeEvents": ["P1_Paciente", "C1_Codigo"] } ou apenas um Array direto ["P1_Paciente"]
-    let data = await response.json();
-    let activeEventsFromServer = Array.isArray(data) ? data : (data.activeEvents || []);
-
-    // Atualiza os botões instantaneamente caso algo esteja diferente do tablet atual
-    buttons.forEach(btn => {
-      const DOMbtn = container.querySelector(`[data-eventid="${btn.id}"]`);
-      if (!DOMbtn) return;
-
-      const isServerActive = activeEventsFromServer.includes(btn.id);
-
-      // Somente atua se houver divergência (ex: outro tablet ligou a emergência)
-      if (DB.getBoolean('BtnState_' + btn.id, false) !== isServerActive) {
-        DB.setBoolean('BtnState_' + btn.id, isServerActive);
-        if (isServerActive) {
-          DOMbtn.classList.add('btn-pressed');
-        } else {
-          DOMbtn.classList.remove('btn-pressed');
-        }
-      }
-    });
-  } catch (error) {
-    console.log("Não foi possível sincronizar o estado em tempo real da API Multitone (Modo Offline/no-cors).", error);
-  }
-}
+// [REMOVIDO] renderScreenButtons e syncBedStatus — código legado não utilizado.
+// A lógica foi substituída por renderCategoryScreen e SurgeryTimeline.render.
 
 // --- NAVEGAÇÃO DE TELAS ---
 let currentCatKey = null;
@@ -1335,7 +1288,7 @@ function renderMenuButtons() {
 function isSurgeryActive() {
   const conf = getEventsConfig();
   const surgeryBtns = conf['cirurgia'] || [];
-  return surgeryBtns.some(btn => !btn.clearAll && DB.getBoolean('BtnState_' + btn.id, false));
+  return surgeryBtns.some(btn => !btn.clearAll && DB.getBoolean(getBtnStateKey('cirurgia', btn), false));
 }
 
 // Atualiza global badges de sala (Menu e todas as telas)
@@ -1360,6 +1313,45 @@ function updateGlobalStatusBadge() {
   }
 }
 
+// --- CONFIGURAÇÃO DE EXIBIÇÃO: TELA CHEIA E LARGURA DO PAINEL ---
+function toggleFullscreen(enabled) {
+  const el = document.documentElement;
+  DB.setBoolean('Fullscreen_Mode', enabled);
+  
+  if (enabled) {
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      el.requestFullscreen().catch(() => { });
+    } else if (!document.fullscreenElement && el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    }
+  } else {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => { });
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+}
+
+function toggleWideConfig(enabled) {
+  DB.setBoolean('Wide_Config_Mode', enabled);
+  const container = document.querySelector('.param-container');
+  if (container) {
+    if (enabled) {
+      container.classList.add('wide-container');
+    } else {
+      container.classList.remove('wide-container');
+    }
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const fsCheck = document.getElementById('chk-fullscreen');
+  if (fsCheck) {
+    fsCheck.checked = !!document.fullscreenElement;
+  }
+});
+
 function onScreenLoaded(screenId) {
   if (screenId !== 'login') {
     updateGlobalStatusBadge();
@@ -1367,7 +1359,11 @@ function onScreenLoaded(screenId) {
 
   if (screenId === 'login') {
     const versionLabel = document.getElementById('login-version-label');
-    if (versionLabel) versionLabel.textContent = 'POCICESP v' + APP_VERSION;
+    if (versionLabel) versionLabel.textContent = 'SurgCC v' + APP_VERSION;
+    const pwdInput = document.getElementById('input-login-senha');
+    if (pwdInput) {
+      pwdInput.focus();
+    }
   }
 
   if (screenId === 'menu') {
@@ -1382,6 +1378,17 @@ function onScreenLoaded(screenId) {
     if (tsCheck) tsCheck.checked = DB.getBoolean('Troubleshooting_Mode', false);
     const kioskCheck = document.getElementById('chk-kiosk-mode');
     if (kioskCheck) kioskCheck.checked = DB.getBoolean('Kiosk_Demo_Mode', false);
+
+    // Configurações de exibição (Tela Cheia e Ocupar Tela Inteira)
+    const fsCheck = document.getElementById('chk-fullscreen');
+    if (fsCheck) fsCheck.checked = !!document.fullscreenElement;
+    
+    const wideCheck = document.getElementById('chk-wide-config');
+    if (wideCheck) {
+      const isWide = DB.getBoolean('Wide_Config_Mode', false);
+      wideCheck.checked = isWide;
+      toggleWideConfig(isWide);
+    }
   }
 
   if (screenId === 'config-menus') {
@@ -1492,59 +1499,99 @@ function createEditorCardContent(btn) {
 
   const selColor = document.createElement('select');
   selColor.className = 'input-box edit-color';
-  selColor.style.display = 'none'; // Mantém hidden para retrocompatibilidade
+  selColor.style.display = 'none';
   selColor.innerHTML = '<option value="btn-white" selected>btn-white</option>';
 
-  // === ICON PICKER ===
-  const ICON_PALETTE = [
-    { cat: 'Médico', icons: ['🏥','💉','🩺','😴','🔬','☢️','🧬','💊','🫀','🧠','🦷','👁️','🩻','🩸'] },
-    { cat: 'Ação', icons: ['✅','✔️','⏹️','▶️','⏯️','🔄','🚨','⚠️','🔔','📢','🛑','⭐'] },
-    { cat: 'Pessoas', icons: ['👥','🚶','🧑‍⚕️','🧑‍🔧','👤','🙋','🤝','🏃'] },
-    { cat: 'Ferramentas', icons: ['🔧','🧹','🧤','🪣','🔪','✋','🪛','⚙️','🛠️'] },
-    { cat: 'Comunicação', icons: ['📞','📱','📟','📩','💬','📋','📝'] },
-    { cat: 'Local', icons: ['🚪','🛗','🏗️','📡','📦','💻','📹','🔑','🛏️','🪑'] },
-  ];
+  // === IMAGE PICKER (busca imagens da pasta img/) ===
+  const imgList = SurgeryTimeline.AVAILABLE_IMAGES;
 
   const iconPickerWrap = document.createElement('div');
   iconPickerWrap.className = 'icon-picker-wrap';
 
-  const currentIcon = btn.icon || SurgeryTimeline.getStepIcon(btn.label).icon;
+  const isImg = btn.icon && SurgeryTimeline.isImageIcon(btn.icon);
+  const currentIcon = btn.icon || '';
 
   const iconPreview = document.createElement('button');
   iconPreview.type = 'button';
   iconPreview.className = 'icon-picker-preview';
-  iconPreview.innerHTML = `<span class="icon-picker-emoji">${currentIcon}</span> <span class="icon-picker-label">Alterar Ícone</span>`;
-  iconPreview.dataset.icon = currentIcon;
+  
+  if (btn.icon && !isImg) {
+    iconPreview.innerHTML = `<span class="icon-picker-emoji">${btn.icon}</span> <span class="icon-picker-label">Alterar Ícone</span>`;
+  } else {
+    const resolvedImg = isImg ? btn.icon : SurgeryTimeline.getStepImage(btn.icon, btn.label);
+    iconPreview.innerHTML = `<img class="icon-picker-thumb" src="${resolvedImg}" alt="Ícone" onerror="this.src='img/logo.png'"> <span class="icon-picker-label">Alterar Ícone</span>`;
+  }
+  iconPreview.dataset.icon = currentIcon || SurgeryTimeline.getStepImage(btn.icon, btn.label);
 
   const iconDropdown = document.createElement('div');
   iconDropdown.className = 'icon-picker-dropdown';
   iconDropdown.style.display = 'none';
 
-  ICON_PALETTE.forEach(group => {
-    const groupLabel = document.createElement('div');
-    groupLabel.className = 'icon-picker-group-label';
-    groupLabel.textContent = group.cat;
-    iconDropdown.appendChild(groupLabel);
+  // Section title for Modern Images
+  const titleImages = document.createElement('div');
+  titleImages.className = 'icon-picker-group-label';
+  titleImages.textContent = 'Imagens Modernas';
+  titleImages.style.marginTop = '0';
+  iconDropdown.appendChild(titleImages);
 
-    const groupGrid = document.createElement('div');
-    groupGrid.className = 'icon-picker-grid';
-    group.icons.forEach(emoji => {
-      const emojiBtn = document.createElement('button');
-      emojiBtn.type = 'button';
-      emojiBtn.className = 'icon-picker-item' + (emoji === currentIcon ? ' selected' : '');
-      emojiBtn.textContent = emoji;
-      emojiBtn.onclick = function(e) {
-        e.stopPropagation();
-        iconPreview.dataset.icon = emoji;
-        iconPreview.querySelector('.icon-picker-emoji').textContent = emoji;
-        iconDropdown.querySelectorAll('.icon-picker-item').forEach(b => b.classList.remove('selected'));
-        this.classList.add('selected');
-        iconDropdown.style.display = 'none';
-      };
-      groupGrid.appendChild(emojiBtn);
-    });
-    iconDropdown.appendChild(groupGrid);
+  const groupGrid = document.createElement('div');
+  groupGrid.className = 'icon-picker-grid';
+
+  imgList.forEach(img => {
+    const imgBtn = document.createElement('button');
+    imgBtn.type = 'button';
+    imgBtn.className = 'icon-picker-item' + (img.file === currentIcon ? ' selected' : '');
+    imgBtn.title = img.label;
+    imgBtn.innerHTML = `<img src="${img.file}" alt="${img.label}" onerror="this.parentElement.style.display='none'">`;
+    imgBtn.onclick = function(e) {
+      e.stopPropagation();
+      iconPreview.dataset.icon = img.file;
+      iconPreview.innerHTML = `<img class="icon-picker-thumb" src="${img.file}" alt="Ícone" onerror="this.src='img/logo.png'"> <span class="icon-picker-label">Alterar Ícone</span>`;
+      iconDropdown.querySelectorAll('.icon-picker-item').forEach(b => b.classList.remove('selected'));
+      this.classList.add('selected');
+      iconDropdown.style.display = 'none';
+    };
+    groupGrid.appendChild(imgBtn);
   });
+  iconDropdown.appendChild(groupGrid);
+
+  // Section title for Emojis
+  const titleEmojis = document.createElement('div');
+  titleEmojis.className = 'icon-picker-group-label';
+  titleEmojis.textContent = 'Ícones Clássicos (Emojis)';
+  titleEmojis.style.marginTop = '12px';
+  iconDropdown.appendChild(titleEmojis);
+
+  const emojiGrid = document.createElement('div');
+  emojiGrid.className = 'icon-picker-grid';
+
+  const CLASSIC_EMOJIS = [
+    '🏥', '👥', '💉', '😴', '✋', '🔪', '🩺', '🚪', '✅', '⏹️',
+    '🚶', '🔧', '🧹', '🧤', '✔️', '🚨', '⚠️', '🏗️', '📡', '📦',
+    '🔬', '☢️', '💻', '📹', '📞', '📱', '📋', '🔥', '⚙️', '⏰'
+  ];
+
+  CLASSIC_EMOJIS.forEach(emoji => {
+    const emoBtn = document.createElement('button');
+    emoBtn.type = 'button';
+    emoBtn.className = 'icon-picker-item' + (currentIcon === emoji ? ' selected' : '');
+    emoBtn.textContent = emoji;
+    emoBtn.style.fontSize = '24px';
+    emoBtn.style.lineHeight = '40px';
+    emoBtn.style.display = 'flex';
+    emoBtn.style.alignItems = 'center';
+    emoBtn.style.justifyContent = 'center';
+    emoBtn.onclick = function(e) {
+      e.stopPropagation();
+      iconPreview.dataset.icon = emoji;
+      iconPreview.innerHTML = `<span class="icon-picker-emoji">${emoji}</span> <span class="icon-picker-label">Alterar Ícone</span>`;
+      iconDropdown.querySelectorAll('.icon-picker-item').forEach(b => b.classList.remove('selected'));
+      this.classList.add('selected');
+      iconDropdown.style.display = 'none';
+    };
+    emojiGrid.appendChild(emoBtn);
+  });
+  iconDropdown.appendChild(emojiGrid);
 
   iconPreview.onclick = function(e) {
     e.stopPropagation();
@@ -1555,12 +1602,7 @@ function createEditorCardContent(btn) {
   iconPickerWrap.appendChild(iconPreview);
   iconPickerWrap.appendChild(iconDropdown);
 
-  // Fechar dropdown se clicar fora
-  document.addEventListener('click', function handler(e) {
-    if (!iconPickerWrap.contains(e.target)) {
-      iconDropdown.style.display = 'none';
-    }
-  });
+  // Nota: fechar dropdown é tratado pelo handler global _globalIconPickerCloseHandler
 
   const selSize = document.createElement('select');
   selSize.className = 'input-box edit-size';
@@ -1668,7 +1710,7 @@ function addEditorButton(section = 'main') {
   const containerId = (section === 'ajuda') ? 'editor-container-ajuda' : 'editor-container';
   const container = document.getElementById(containerId);
   const color = (section === 'ajuda') ? "btn-laranja" : "btn-call";
-  const newBtnData = { label: "Novo Botão", id: 0, cmd: "ENABLE", color: color, icon: '📋', extraStyle: "" };
+  const newBtnData = { label: "Novo Botão", id: 0, cmd: "ENABLE", color: color, icon: 'img/icon_medical.png', extraStyle: "" };
   container.appendChild(createEditorCardContent(newBtnData));
   const scrollTarget = document.getElementById('editor-container-main-wrap') || container.parentElement;
   scrollTarget.scrollTop = scrollTarget.scrollHeight;
@@ -1715,6 +1757,7 @@ function saveEditorConfig() {
 }
 
 function resetConfigToDefault() {
+  if (!confirm('Tem certeza que deseja restaurar todos os botões ao padrão original? Todas as customizações serão perdidas.')) return;
   DB.set('AppEventsConfig', '');
   loadEditorConfig();
   showToast('Reset de Fábrica feito com Sucesso!');
@@ -1844,12 +1887,7 @@ function createCategoryCard(cat) {
   catIconPickerWrap.appendChild(catIconPreview);
   catIconPickerWrap.appendChild(catIconDropdown);
 
-  // Fechar dropdown ao clicar fora
-  document.addEventListener('click', function handler(e) {
-    if (!catIconPickerWrap.contains(e.target)) {
-      catIconDropdown.style.display = 'none';
-    }
-  });
+  // Nota: fechar dropdown é tratado pelo handler global _globalIconPickerCloseHandler
 
   // Cor
   const selColor = document.createElement('select');
@@ -1930,6 +1968,7 @@ function saveCategoriesEditor() {
 }
 
 function resetCategoriesToDefault() {
+  if (!confirm('Tem certeza que deseja restaurar todas as categorias ao padrão original? Todas as customizações serão perdidas.')) return;
   DB.set('CategoriesConfig', '');
   loadCategoriesEditor();
   showToast('Categorias restauradas ao padrão!');
@@ -2173,12 +2212,24 @@ function togglePasswordVisibility(inputId, toggleEl) {
   }
 }
 
+// Hash simples para não expor senha de fallback em texto puro no código-fonte
+function _hashSenha(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h) + str.charCodeAt(i);
+    h |= 0;
+  }
+  return h;
+}
+const _HASH_FALLBACK = -1045260100; // hash da senha padrão do sistema
+
 function tryLogin() {
   const input = document.getElementById('input-login-senha').value;
   const master = DB.get('Senha_Master');
-  const SENHA_FIXA = '1@Multitone';
 
-  if (input === SENHA_FIXA || input === master || (!master && input === "")) {
+  const matchesFallback = _hashSenha(input) === _HASH_FALLBACK;
+
+  if (matchesFallback || input === master || (!master && input === "")) {
     document.getElementById('input-login-senha').value = '';
     navigateTo('parametros');
   } else {
@@ -2186,13 +2237,27 @@ function tryLogin() {
   }
 }
 
+// Validação de formato de IP/hostname
+function isValidHost(host) {
+  if (!host || host.trim() === '') return true; // vazio é permitido (desabilita API)
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(host) || /^[a-zA-Z0-9]([a-zA-Z0-9.:-]*[a-zA-Z0-9])?$/.test(host);
+}
+
 function saveParametros() {
+  const ip = document.getElementById('input-ip').value.trim();
+  if (!isValidHost(ip)) {
+    showToast('⚠️ Formato de IP/Host inválido! Use ex: 172.19.5.206');
+    return;
+  }
   DB.set('id_Leito', document.getElementById('input-leito-id').value);
   DB.set('nome_Leito', document.getElementById('input-leito-nome').value);
-  DB.set('ip_Plataforma', document.getElementById('input-ip').value);
+  DB.set('ip_Plataforma', ip);
   showToast("Parâmetros do Sistema Salvos!");
 
   updateGlobalStatusBadge();
+
+  // Sincroniza com MySQL
+  if (typeof DBSync !== 'undefined') DBSync.debouncedSave();
 }
 
 function updatePassword() {
@@ -2203,8 +2268,10 @@ function updatePassword() {
     showToast("Senha cadastrada com sucesso!");
     document.getElementById('input-pwd-new').value = '';
     document.getElementById('input-pwd-confirm').value = '';
+    // Sincroniza com MySQL
+    if (typeof DBSync !== 'undefined') DBSync.debouncedSave();
   } else {
-    showToast("As senhas não estam iguais ou vazias!");
+    showToast("As senhas não estão iguais ou estão vazias!");
   }
 }
 
@@ -2252,27 +2319,37 @@ async function saveConfigToServer() {
   try {
     showToast('Salvando configuração no servidor...', 2000);
 
-    // Descobre a base URL do servidor (mesma origem onde o PWA está hospedado)
-    const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
-    const url = baseUrl + '/save_config.jsp';
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config, null, 2)
-    });
-
-    let result;
-    try {
-      result = await response.json();
-    } catch (err) {
-      throw new Error("Erro do servidor (Resposta não é JSON): HTTP " + response.status);
-    }
-
-    if (result.ok) {
-      showToast('✅ Configuração salva no servidor com sucesso!', 4000);
+    // Usa DBSync (MySQL) se disponível, senão fallback para save_config.jsp (arquivo)
+    if (typeof DBSync !== 'undefined' && DBSync.isInitialized()) {
+      const ok = await DBSync.saveSharedConfig(config);
+      if (ok) {
+        showToast('✅ Configuração salva no servidor (MySQL) com sucesso!', 4000);
+      } else {
+        showToast('❌ Erro ao salvar no banco de dados', 5000);
+      }
     } else {
-      showToast('❌ Erro ao salvar: ' + (result.error || 'Desconhecido'), 5000);
+      // Fallback: save_config.jsp (arquivo no disco)
+      const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
+      const url = baseUrl + '/save_config.jsp';
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config, null, 2)
+      });
+
+      let result;
+      try {
+        result = await response.json();
+      } catch (err) {
+        throw new Error("Erro do servidor (Resposta não é JSON): HTTP " + response.status);
+      }
+
+      if (result.ok) {
+        showToast('✅ Configuração salva no servidor com sucesso!', 4000);
+      } else {
+        showToast('❌ Erro ao salvar: ' + (result.error || 'Desconhecido'), 5000);
+      }
     }
   } catch (error) {
     console.error('Erro ao salvar config no servidor:', error);
@@ -2291,25 +2368,38 @@ async function loadConfigFromServer() {
   try {
     showToast('Carregando configuração do servidor...', 2000);
 
-    const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
-    const url = baseUrl + '/shared_config.json?t=' + Date.now();
+    let config = null;
 
-    const response = await fetch(url, {
-      method: 'GET',
-      cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' }
-    });
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        showToast('⚠️ Nenhuma configuração encontrada no servidor. Salve primeiro!', 5000);
-      } else {
-        showToast('❌ Erro HTTP ' + response.status, 5000);
+    // Usa DBSync (MySQL) se disponível, senão fallback para shared_config.json
+    if (typeof DBSync !== 'undefined' && DBSync.isInitialized()) {
+      config = await DBSync.loadSharedConfig();
+      if (!config) {
+        showToast('⚠️ Nenhuma configuração encontrada no banco de dados. Salve primeiro!', 5000);
+        return;
       }
-      return;
+    } else {
+      // Fallback: shared_config.json
+      const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
+      const url = baseUrl + '/shared_config.json?t=' + Date.now();
+
+      const response = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache' }
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          showToast('⚠️ Nenhuma configuração encontrada no servidor. Salve primeiro!', 5000);
+        } else {
+          showToast('❌ Erro HTTP ' + response.status, 5000);
+        }
+        return;
+      }
+
+      config = await response.json();
     }
 
-    const config = await response.json();
     applySharedConfig(config);
 
     const dataHora = config._version ? new Date(config._version).toLocaleString('pt-BR') : 'desconhecida';
@@ -2398,11 +2488,63 @@ document.addEventListener('click', () => {
   }
 }, { once: true });
 
+// --- HANDLER GLOBAL: Fecha todos os dropdowns de icon picker ao clicar fora ---
+// Substitui os N event listeners individuais por um único delegado (evita memory leak)
+document.addEventListener('click', function _globalIconPickerCloseHandler(e) {
+  if (!e.target.closest('.icon-picker-wrap')) {
+    document.querySelectorAll('.icon-picker-dropdown').forEach(d => d.style.display = 'none');
+  }
+});
+
+// --- CARREGAMENTO DINÂMICO DE IMAGENS ---
+async function loadAvailableImagesFromServer() {
+  try {
+    const base = (function() {
+      const path = window.location.pathname;
+      const b = path.substring(0, path.lastIndexOf('/') + 1);
+      return b.endsWith('/') ? b : b + '/';
+    })();
+    const res = await fetch(base + 'api/image_api.jsp?action=list');
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.images)) {
+      SurgeryTimeline.AVAILABLE_IMAGES.length = 0;
+      data.images.forEach(img => {
+        SurgeryTimeline.AVAILABLE_IMAGES.push({
+          file: 'img/' + img.filename,
+          label: img.label
+        });
+      });
+      console.log('[App] Imagens do seletor carregadas dinamicamente. Total:', SurgeryTimeline.AVAILABLE_IMAGES.length);
+    }
+  } catch (e) {
+    console.warn('[App] Erro ao carregar imagens da API, usando fallbacks:', e);
+  }
+}
+
 // --- INICIALIZAÇÃO ---
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   if (localStorage.getItem('Senha_Master') === null) {
     DB.set('Senha_Master', '');
   }
+
+  // Inicializa configuração de largura de tela se salva no DB
+  if (typeof DB !== 'undefined' && typeof toggleWideConfig === 'function') {
+    toggleWideConfig(DB.getBoolean('Wide_Config_Mode', false));
+  }
+
+  // Inicializa sincronização com MySQL (cria BD/tabelas se necessário)
+  if (typeof DBSync !== 'undefined') {
+    try {
+      await DBSync.init();
+      console.log('[App] DBSync inicializado com sucesso. IP:', DBSync.getClientIP());
+    } catch (e) {
+      console.warn('[App] DBSync falhou, continuando em modo offline:', e);
+    }
+  }
+
+  // Carrega as imagens disponíveis do picker dinamicamente
+  await loadAvailableImagesFromServer();
+
   navigateTo('menu');
 });
 

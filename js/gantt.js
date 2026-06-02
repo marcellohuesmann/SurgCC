@@ -1,5 +1,5 @@
 /* ============================================================
-   GANTT MODULE — POCICESP Centro Cirúrgico
+   GANTT MODULE — SurgCC Centro Cirúrgico
    Renderização de Mapa Cirúrgico com Timeline
    Dados: API Multitone /multitone/api?action=STATUS
    ============================================================ */
@@ -559,7 +559,7 @@ const GanttModule = (function () {
     _roomsData = [];
   }
 
-  // Exposed for the POCICESP screen navigation
+  // Exposed for the SurgCC screen navigation
   return { init, destroy, fetchAndRender, CONFIG };
 
 })();

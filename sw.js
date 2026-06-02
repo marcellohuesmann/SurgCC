@@ -1,8 +1,11 @@
-const CACHE_NAME = 'pocicesp-cache-v8';
+const CACHE_NAME = 'surgcc-cache-v21';
 const urlsToCache = [
   './index.html',
   './css/style.css',
+  './css/gantt.css',
   './js/app.js',
+  './js/db_sync.js',
+  './js/gantt.js',
   './manifest.json',
   './favicon.ico'
 ];
@@ -38,7 +41,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Ignora chamadas para a API Multitone e JSP
-  if (event.request.url.includes('/multitone/api') || event.request.url.includes('.jsp')) {
+  if (event.request.url.includes('/multitone/api') || event.request.url.includes('.jsp') || event.request.url.includes('/api/')) {
     return;
   }
 

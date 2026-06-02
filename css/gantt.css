@@ -1,5 +1,5 @@
 /* ============================================================
-   GANTT CHART & DASHBOARD — POCICESP Centro Cirúrgico
+   GANTT CHART & DASHBOARD — SurgCC Centro Cirúrgico
    Inspirado no design HOOBOX Centro Cirúrgico
    ============================================================ */
 
@@ -30,7 +30,7 @@
   --font-mono: 'JetBrains Mono', 'Consolas', monospace;
 }
 
-/* ======================== MAPA GANTT SCREEN (Dentro do POCICESP) ======================== */
+/* ======================== MAPA GANTT SCREEN (Dentro do SurgCC) ======================== */
 .gantt-wrapper {
   display: flex;
   flex-direction: column;

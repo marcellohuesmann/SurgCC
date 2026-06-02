@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>POCICESP Multitone PWA</title>
+  <title>SurgCC Multitone PWA</title>
+  <meta name="description" content="Aplicativo PWA para controle de eventos em Centro Cirúrgico — Plataforma Multitone">
   
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/gantt.css">
+  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/gantt.css?v=21">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#f8faf9">
 
@@ -47,7 +48,7 @@
     <h2>Acesso Restrito</h2>
     <p style="margin-bottom:20px; color:#64748b;">Digite a senha de administrador</p>
     <div class="password-wrapper">
-      <input type="password" id="input-login-senha" class="input-box" placeholder="Senha" style="margin-bottom:0; padding-right:45px;">
+      <input type="password" id="input-login-senha" class="input-box" placeholder="Senha" style="margin-bottom:0; padding-right:45px;" onkeydown="if(event.key === 'Enter') tryLogin()">
       <span class="eye-toggle" onclick="togglePasswordVisibility('input-login-senha', this)">👁️</span>
     </div>
     <div class="flex-row">
@@ -96,6 +97,22 @@
         </label>
         <p style="font-size:11px; color:#64748B; margin-top:8px; line-height:1.4;">
           Quando ativado, a barra de agendamento simula um cenário com 5 minutos de atraso e estágios de 1 minuto. Desativado, o agendamento utiliza dados reais.
+        </p>
+      </div>
+
+      <!-- SEÇÃO: Exibição e Tela Cheia -->
+      <div class="param-section">
+        <div class="param-section-title">📺 Exibição e Layout</div>
+        <label class="setup-item" style="background: #F0FDF4; border: 1px solid #86EFAC; cursor:pointer; margin-top:8px;">
+          <span style="color:#166534; font-weight:600;">Tela Cheia (Fullscreen)</span>
+          <input type="checkbox" id="chk-fullscreen" onchange="toggleFullscreen(this.checked)">
+        </label>
+        <label class="setup-item" style="background: #FAF5FF; border: 1px solid #C4B5FD; cursor:pointer; margin-top:8px;">
+          <span style="color:#5B21B6; font-weight:600;">Ocupar Tela Inteira</span>
+          <input type="checkbox" id="chk-wide-config" onchange="toggleWideConfig(this.checked)">
+        </label>
+        <p style="font-size:11px; color:#64748B; margin-top:8px; line-height:1.4;">
+          Permita que a página de parâmetros ocupe toda a largura da tela horizontalmente para melhor visualização em monitores ou tablets.
         </p>
       </div>
 
@@ -309,7 +326,8 @@
 
   </div><!-- /tablet-container -->
 
-  <script src="js/gantt.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/db_sync.js?v=21"></script>
+  <script src="js/gantt.js?v=21"></script>
+  <script src="js/app.js?v=21"></script>
 </body>
 </html>

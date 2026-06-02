@@ -51,8 +51,15 @@
           return;
       }
 
+      // Limita tamanho máximo do payload (proteção contra abuso — 512KB)
+      if (jsonBody.length() > 512 * 1024) {
+          response.setStatus(413);
+          out.print("{\"ok\":false, \"error\":\"Payload excede o limite de 512KB.\"}");
+          return;
+      }
+
       // Caminho real do arquivo no servidor
-      String realPath = application.getRealPath("/POCICESP/shared_config.json");
+      String realPath = application.getRealPath("/shared_config.json");
       File configFile = new File(realPath);
 
       // Garante que o diretório existe
@@ -68,11 +75,13 @@
           writer.close();
       }
 
-      out.print("{\"ok\":true, \"msg\":\"Configuração salva com sucesso no servidor!\", \"path\":\"" + realPath.replace("\\", "\\\\") + "\"}");
+      // Não expõe o caminho real do servidor na resposta (segurança)
+      out.print("{\"ok\":true, \"msg\":\"Configuração salva com sucesso no servidor!\"}");
 
   } catch (Exception e) {
       // Define o status HTTP real de erro de servidor (500) mas escreve o JSON com detalhes
       response.setStatus(500);
-      out.print("{\"ok\":false, \"error\":\"" + e.toString().replace("\"", "'").replace("\n", " ") + "\"}");
+      String errorMsg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+      out.print("{\"ok\":false, \"error\":\"" + errorMsg.replace("\"", "'").replace("\n", " ") + "\"}");
   }
 %>

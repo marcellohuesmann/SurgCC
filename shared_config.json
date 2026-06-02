@@ -1,180 +1,308 @@
 {
-  "_version": "2026-05-28T00:46:03.125Z",
+  "_version": "2026-06-01T19:32:49.814Z",
   "AppEventsConfig": {
     "cirurgia": [
       {
         "label": "Paciente",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-cirurgia",
+        "id": 192,
+        "color": "btn-white",
+        "icon": "🏥",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": [
+            {
+              "cmd": "ENABLE",
+              "eventId": 192
+            }
+          ]
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        },
+        "freeOrder": true
+      },
+      {
+        "label": "Médico",
+        "id": 215,
+        "color": "btn-white",
+        "icon": "🩺",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        },
         "freeOrder": true
       },
       {
         "label": "Anestesista",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-cirurgia",
+        "id": 193,
+        "color": "btn-white",
+        "icon": "💉",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        },
         "freeOrder": true
       },
       {
         "label": "Início Anestesia",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-montagem"
+        "id": 194,
+        "color": "btn-white",
+        "icon": "😴",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       },
       {
-        "label": "Liber.Posic.",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-cirurgia",
-        "freeOrder": true
+        "label": "Time Out",
+        "id": 216,
+        "color": "btn-white",
+        "icon": "✋",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       },
       {
         "label": "Início Cirurgia",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-emergencia"
-      },
-      {
-        "label": "Entrada Assist.",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-emergencia",
-        "freeOrder": true
-      },
-      {
-        "label": "Saída Assist.",
-        "id": 0,
-        "cmd": "DISABLE",
-        "color": "btn-emergencia",
-        "freeOrder": true
+        "id": 197,
+        "color": "btn-white",
+        "icon": "🔪",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       },
       {
         "label": "Fim Cirurgia",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-montagem"
+        "id": 198,
+        "color": "btn-white",
+        "icon": "✅",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       },
       {
         "label": "Fim Anestesia",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-limpeza"
+        "id": 196,
+        "color": "btn-white",
+        "icon": "⏹️",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       },
       {
-        "label": "Saída de Sala",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-limpeza"
+        "label": "Saída de Paciente",
+        "id": 202,
+        "color": "btn-white",
+        "icon": "🚶",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "NONE",
+          "extraApis": []
+        }
       }
     ],
     "montagem": [
       {
-        "label": "Início Montagem",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-limpeza",
-        "extraStyle": "grid-column: span 2;"
+        "label": "Inicio Higienização",
+        "id": 151,
+        "color": "btn-white",
+        "icon": "🧹",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        },
+        "freeOrder": true
+      },
+      {
+        "label": "Fim Higienização",
+        "id": 150,
+        "color": "btn-white",
+        "icon": "🧹",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        },
+        "freeOrder": true
       },
       {
         "label": "Pronta Livre",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-emergencia"
-      },
-      {
-        "label": "Limpar Salas",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-areas"
+        "id": 210,
+        "color": "btn-white",
+        "icon": "✅",
+        "extraStyle": "grid-column: span 2;",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        },
+        "freeOrder": true,
+        "clearAll": true
       }
     ],
     "limpeza": [
       {
-        "label": "Início Limpeza ONET",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-limpeza"
+        "label": "Início Enf Limpeza",
+        "id": "205",
+        "color": "btn-areas",
+        "extraStyle": ""
       },
       {
-        "label": "Fim Limpeza ONET",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-limpeza"
+        "label": "Fim Enf Limpeza",
+        "id": "206",
+        "color": "btn-ciano",
+        "extraStyle": ""
       },
       {
-        "label": "Início Téc Giro",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-montagem"
+        "label": "Início de Limpeza ONET",
+        "id": "207",
+        "color": "btn-emergencia",
+        "extraStyle": ""
       },
       {
-        "label": "Fim Téc Giro",
-        "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-montagem"
+        "label": "Fim Limpeza Onet",
+        "id": "208",
+        "color": "btn-magenta",
+        "extraStyle": ""
       }
     ],
     "emergencia": [
       {
         "label": "Código",
         "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-emergencia"
+        "color": "btn-white",
+        "icon": "🚨",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        },
+        "freeOrder": true
       },
       {
         "label": "Intercorrência",
         "id": 0,
-        "cmd": "ENABLE",
-        "color": "btn-montagem"
+        "color": "btn-white",
+        "icon": "⚠️",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        },
+        "freeOrder": true
       }
     ],
     "areas": [
       {
         "label": "Eng Clín.",
-        "id": 0,
+        "id": "EC1_EngClin",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "Eng Hosp.",
-        "id": 0,
+        "id": "EH1_EngHosp",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "Intensificador",
-        "id": 0,
+        "id": "I1_Intensif",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "OPME",
-        "id": 0,
+        "id": "OP1_OPME",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "Patologista",
-        "id": 0,
+        "id": "P1_Patolog",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "Radiologista",
-        "id": 0,
+        "id": "R1_Radiolog",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "TI",
-        "id": 0,
+        "id": "TI1_TI",
         "cmd": "ENABLE",
         "color": "btn-areas"
       },
       {
         "label": "Vídeo",
-        "id": 0,
+        "id": "V1_Video",
         "cmd": "ENABLE",
         "color": "btn-areas"
       }
@@ -182,15 +310,62 @@
     "call": [
       {
         "label": "Call CE",
-        "id": 0,
+        "id": "CE01_CallCE",
         "cmd": "ENABLE",
         "color": "btn-call"
       },
       {
         "label": "Call Posto",
-        "id": 0,
+        "id": "P01_CallPosto",
         "cmd": "ENABLE",
         "color": "btn-call"
+      }
+    ],
+    "cirurgia_ajuda": [
+      {
+        "label": "Intercorrência",
+        "id": 217,
+        "color": "btn-white",
+        "icon": "🩸",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        }
+      },
+      {
+        "label": "Código Azul Adulto",
+        "id": 1,
+        "color": "btn-white",
+        "icon": "🫀",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        }
+      },
+      {
+        "label": "Código Vermelho",
+        "id": 16,
+        "color": "btn-white",
+        "icon": "🚨",
+        "extraStyle": "",
+        "apiOn": {
+          "primaryCmd": "ENABLE",
+          "extraApis": []
+        },
+        "apiOff": {
+          "primaryCmd": "DISABLE",
+          "extraApis": []
+        }
       }
     ]
   },
@@ -199,19 +374,10 @@
       "key": "cirurgia",
       "name": "Cirurgia",
       "icon": "🏥",
-      "color": "btn-cirurgia",
+      "color": "btn-emergencia",
       "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-sub-action"
-    },
-    {
-      "key": "limpeza",
-      "name": "Limpeza",
-      "icon": "🧹",
-      "color": "btn-limpeza",
-      "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-2col"
+      "gridLayout": "grid-sub-action",
+      "visible": true
     },
     {
       "key": "emergencia",
@@ -219,8 +385,26 @@
       "icon": "🚨",
       "color": "btn-emergencia",
       "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-2col"
+      "gridLayout": "grid-2col",
+      "visible": true
+    },
+    {
+      "key": "montagem",
+      "name": "Giro de Sala",
+      "icon": "🧹",
+      "color": "btn-montagem",
+      "extraStyle": "",
+      "gridLayout": "grid-2col",
+      "visible": true
+    },
+    {
+      "key": "limpeza",
+      "name": "Limpeza",
+      "icon": "🧹",
+      "color": "btn-limpeza",
+      "extraStyle": "",
+      "gridLayout": "grid-2col",
+      "visible": false
     },
     {
       "key": "areas",
@@ -228,17 +412,8 @@
       "icon": "📋",
       "color": "btn-areas",
       "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-sub-action"
-    },
-    {
-      "key": "montagem",
-      "name": "Montagem",
-      "icon": "🔧",
-      "color": "btn-montagem",
-      "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-2col"
+      "gridLayout": "grid-2col",
+      "visible": false
     },
     {
       "key": "call",
@@ -246,9 +421,9 @@
       "icon": "📞",
       "color": "btn-call",
       "extraStyle": "",
-      "visible": true,
-      "gridLayout": "grid-2col"
+      "gridLayout": "grid-2col",
+      "visible": false
     }
   ],
-  "ip_Plataforma": "192.168.15.84"
+  "ip_Plataforma": "localhost"
 }

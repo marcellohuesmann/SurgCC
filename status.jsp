@@ -1,7 +1,25 @@
+<%@ page contentType="application/json; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="java.sql.*" %>
-<%@ page import="com.sh.multitone.server.util.Tools" %>
-<%@ page import="com.sh.multitone.server.util.DbUtils" %>
-<%@ page contentType="application/json; charset=UTF-8" %>
+<%!
+  // Configuração do banco da plataforma Multitone (para consultar eventos)
+  private static final String MULTITONE_DB_URL = "jdbc:mysql://localhost:3306/multitone?useUnicode=true&characterEncoding=utf8&autoReconnect=true";
+  private static final String MULTITONE_DB_USER = "multitone_user";
+  private static final String MULTITONE_DB_PASS = "multitone";
+
+  static {
+    try { Class.forName("com.mysql.jdbc.Driver"); } catch (Exception e) { /* driver in lib/ */ }
+  }
+
+  private Connection getMultitoneCon() throws SQLException {
+    return DriverManager.getConnection(MULTITONE_DB_URL, MULTITONE_DB_USER, MULTITONE_DB_PASS);
+  }
+
+  private void closeQuietlyStatus(Connection c, Statement s, ResultSet r) {
+    try { if (r != null) r.close(); } catch (Exception e) {}
+    try { if (s != null) s.close(); } catch (Exception e) {}
+    try { if (c != null) c.close(); } catch (Exception e) {}
+  }
+%>
 <%
 // Retorna o status dos eventos ativos para um bedId
 // Uso: status.jsp?bedId=2711
@@ -22,7 +40,7 @@ PreparedStatement ps = null;
 ResultSet r = null;
 
 try {
-    con = Tools.getCon();
+    con = getMultitoneCon();
     // Busca eventos ativos (t3 IS NULL = não finalizado) para este bed
     ps = con.prepareStatement(
         "SELECT e.id_event_type, e.t0, e.t1, e.t2, e.t3 " +
@@ -59,8 +77,9 @@ try {
 
 } catch (Exception e) {
     response.setStatus(500);
-    out.print("{\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}");
+    String errorMsg = (e != null && e.getMessage() != null) ? e.getMessage() : "Erro interno desconhecido";
+    out.print("{\"error\":\"" + errorMsg.replace("\"", "'").replace("\n", " ") + "\"}");
 } finally {
-    DbUtils.closeQuietly(con, ps, r);
+    closeQuietlyStatus(con, ps, r);
 }
 %>

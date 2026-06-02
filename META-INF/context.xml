@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Context configuration for SurgCC webapp.
+  This file is used when SurgCC runs as a standalone webapp under webapps/SurgCC/.
+  
+  Note: The MySQL JDBC driver (mysql-connector-java-5.1.49-bin.jar) is already 
+  available in Tomcat's shared lib directory (CATALINA_HOME/lib/).
+-->
+<Context reloadable="false" crossContext="true">
+
+    <!-- 
+      DataSource for the SurgCC-specific database.
+      Used by all JSPs in the api/ directory via JNDI lookup.
+      
+      For now, JSPs use direct DriverManager connections instead of JNDI
+      because db_init.jsp needs to CREATE DATABASE before it exists.
+      This resource is prepared for future migration to JNDI pool.
+    -->
+    <Resource name="jdbc/surgcc"
+              auth="Container"
+              type="javax.sql.DataSource"
+              driverClassName="com.mysql.jdbc.Driver"
+              url="jdbc:mysql://localhost:3306/multitone_SurgCC?useUnicode=true&amp;characterEncoding=utf8&amp;autoReconnect=true"
+              username="multitone_user"
+              password="multitone"
+              maxActive="10"
+              maxIdle="3"
+              minIdle="1"
+              maxWait="10000"
+              validationQuery="SELECT 1"
+              testOnBorrow="true"
+              removeAbandoned="true"
+              removeAbandonedTimeout="60"
+              logAbandoned="true" />
+
+    <!-- 
+      CrossContext allows this webapp to access ROOT's JNDI resources
+      (e.g., jdbc/multitone used by status.jsp for the platform events table).
+    -->
+
+</Context>

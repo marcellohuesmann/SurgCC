@@ -1,6 +1,6 @@
 {
-  "name": "POCICESP Multitone",
-  "short_name": "POCICESP",
+  "name": "SurgCC Multitone",
+  "short_name": "SurgCC",
   "description": "Aplicativo para controle de eventos em leitos.",
   "start_url": "./index.html",
   "display": "fullscreen",

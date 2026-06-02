@@ -1,0 +1,82 @@
+<%!
+  // ============================================================
+  //  DB CONFIG FRAGMENT — SurgCC
+  //  Incluído por todos os JSPs da pasta api/
+  //  Fornece conexão JDBC direta ao MySQL (sem JNDI)
+  // ============================================================
+
+  private static final String SURGCC_DB_URL_BASE = "jdbc:mysql://localhost:3306?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&autoReconnect=true";
+  private static final String SURGCC_DB_URL = "jdbc:mysql://localhost:3306/multitone_SurgCC?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci&autoReconnect=true";
+  private static final String SURGCC_DB_USER = "multitone_user";
+  private static final String SURGCC_DB_PASS = "multitone";
+
+  static {
+    try {
+      Class.forName("com.mysql.jdbc.Driver");
+    } catch (ClassNotFoundException e) {
+      // Driver já disponível em CATALINA_HOME/lib/
+    }
+  }
+
+  /**
+   * Conexão ao banco multitone_SurgCC (para queries normais).
+   */
+  private java.sql.Connection getSurgCCConnection() throws java.sql.SQLException {
+    java.sql.Connection conn = java.sql.DriverManager.getConnection(SURGCC_DB_URL, SURGCC_DB_USER, SURGCC_DB_PASS);
+    java.sql.Statement stmt = null;
+    try {
+      stmt = conn.createStatement();
+      stmt.execute("SET NAMES utf8mb4");
+    } finally {
+      if (stmt != null) try { stmt.close(); } catch (Exception e) {}
+    }
+    return conn;
+  }
+
+  /**
+   * Conexão ao MySQL sem banco específico (para CREATE DATABASE).
+   */
+  private java.sql.Connection getBaseConnection() throws java.sql.SQLException {
+    java.sql.Connection conn = java.sql.DriverManager.getConnection(SURGCC_DB_URL_BASE, SURGCC_DB_USER, SURGCC_DB_PASS);
+    java.sql.Statement stmt = null;
+    try {
+      stmt = conn.createStatement();
+      stmt.execute("SET NAMES utf8mb4");
+    } finally {
+      if (stmt != null) try { stmt.close(); } catch (Exception e) {}
+    }
+    return conn;
+  }
+
+  /**
+   * Fecha Connection, Statement e ResultSet silenciosamente.
+   */
+  private void closeQuietly(java.sql.Connection c, java.sql.Statement s, java.sql.ResultSet r) {
+    try { if (r != null) r.close(); } catch (Exception e) { /* ignore */ }
+    try { if (s != null) s.close(); } catch (Exception e) { /* ignore */ }
+    try { if (c != null) c.close(); } catch (Exception e) { /* ignore */ }
+  }
+
+  /**
+   * Obtém o IP real do cliente, verificando X-Forwarded-For para proxies.
+   * Converte IPv6 loopback para 127.0.0.1.
+   */
+  private String getClientIP(javax.servlet.http.HttpServletRequest req) {
+    String ip = req.getHeader("X-Forwarded-For");
+    if (ip != null && !ip.isEmpty()) {
+      // X-Forwarded-For pode ter múltiplos IPs: "client, proxy1, proxy2"
+      ip = ip.split(",")[0].trim();
+    }
+    if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+      ip = req.getHeader("X-Real-IP");
+    }
+    if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+      ip = req.getRemoteAddr();
+    }
+    // Normaliza IPv6 loopback
+    if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+      ip = "127.0.0.1";
+    }
+    return ip;
+  }
+%>
