@@ -569,7 +569,17 @@ const SurgeryTimeline = (function() {
       if (btn.clearAll) {
         btnEl.onclick = async function() {
           this.disabled = true;
-          const success = await fireAPI('ENABLE', btn.id);
+          // Respeita configuração apiOn (primaryCmd + extraApis)
+          const actionOn = btn.apiOn || { primaryCmd: btn.primaryCmd || 'ENABLE', extraApis: btn.extraApis || [] };
+          let success = true;
+          if (actionOn.primaryCmd && actionOn.primaryCmd !== 'NONE') {
+            success = await fireAPI(actionOn.primaryCmd, btn.id);
+          }
+          if (success && actionOn.extraApis && actionOn.extraApis.length > 0) {
+            for (const extra of actionOn.extraApis) {
+              await fireAPI(extra.cmd, extra.eventId);
+            }
+          }
           this.disabled = false;
           if (success) {
             clearAllButtonStates();
@@ -1129,7 +1139,17 @@ function renderCategoryScreen(container, catKey, catName) {
     if (btn.clearAll) {
       btnEl.onclick = async function() {
         this.disabled = true;
-        const success = await fireAPI('ENABLE', btn.id);
+        // Respeita configuração apiOn (primaryCmd + extraApis)
+        const actionOn = btn.apiOn || { primaryCmd: btn.primaryCmd || 'ENABLE', extraApis: btn.extraApis || [] };
+        let success = true;
+        if (actionOn.primaryCmd && actionOn.primaryCmd !== 'NONE') {
+          success = await fireAPI(actionOn.primaryCmd, btn.id);
+        }
+        if (success && actionOn.extraApis && actionOn.extraApis.length > 0) {
+          for (const extra of actionOn.extraApis) {
+            await fireAPI(extra.cmd, extra.eventId);
+          }
+        }
         this.disabled = false;
         if (success) {
           clearAllButtonStates();
